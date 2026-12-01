@@ -8,7 +8,7 @@ run(update)
 
 const objects = []
 
-for (let i = 0; i < 20; i++) {
+for (let i = 0; i < 90; i++) {
 
   createObject(
     Math.random() * canvas.width,
@@ -17,36 +17,50 @@ for (let i = 0; i < 20; i++) {
 }
 
 
-function createObject(x, y, radius) {
+function createObject(x, y, isFixed = false) {
   const obj = {
     x: x,
     y: y,
     vx: 0,
     vy: 0,
     radius: 100,
-    isFixed: false,
+    isFixed: isFixed,
     randomForceX: 0,
     randomForceY: 0,
-    timeSinceRandomForceChanged: Math.random() * 0.5
+    timeSinceRandomForceChanged: Math.random() * 0.1
   }
   objects.push(obj)
   return obj;
 }
-createObjectF(300, 300, 200)
 
+let centerx = canvas.width / 2
+let centery = canvas.height / 2
 
+createObjectF(centerx + 9, centery - 180)
+createObjectF(centerx - 338, centery + 112.5)
+createObjectF(centerx - 454, centery + 502.5)
+createObjectF(centerx - 685, centery + 795)
+createObjectF(centerx - 338, centery + 795)
+createObjectF(centerx + 148, centery + 795)
+createObjectF(centerx + 472, centery + 795)
+createObjectF(centerx + 356, centery - 180)
+createObjectF(centerx + 587.5, centery - 505)
+createObjectF(centerx + 356, centery - 862.5)
+createObjectF(centerx - 68, centery - 927.5)
+createObjectF(centerx - 515, centery - 693.5)
 
-function createObjectF(x, y, radius) {
+function createObjectF(x, y) {
   const obj = {
     x: x,
     y: y,
     vx: 0,
     vy: 0,
-    radius: radius,
+    radius: 150,
     isFixed: true,
+
     randomForceX: 0,
     randomForceY: 0,
-    timeSinceRandomForceChanged: Math.random() * 0.5
+    timeSinceRandomForceChanged: Math.random() * 0.1
   }
   objects.push(obj)
   return obj;
@@ -73,16 +87,15 @@ function update(dt) {
           const dx = obj.x - other.x;
           const dy = obj.y - other.y;
           const distance = Math.sqrt(dx * dx + dy * dy);
-          const minDistance = obj.radius + other.radius * 2;
+          const minDistance = obj.radius + other.radius * 1.5;
 
           if (distance < minDistance) {
-            const forceFactor = 1000;
+            const forceFactor = 50;
             accelerationX += (dx / distance) * forceFactor;
             accelerationY += (dy / distance) * forceFactor;
           }
         }
       }
-
 
       // shape repulstion
       for (const other of objects) {
@@ -93,36 +106,37 @@ function update(dt) {
           const minDistance = obj.radius + other.radius;
 
           if (distance < minDistance) {
-            const forceFactor = 1000;
+            const forceFactor = 300;
             accelerationX += (dx / distance) * forceFactor;
             accelerationY += (dy / distance) * forceFactor;
+
+
+
           }
         }
       }
+      // border repulsion
 
-      // border collision
-      const borderForceFactor = 1000;
-      if obj.x > canvas.width - obj.radius) {
+      const borderForceFactor = 15000;
+      if (obj.x > canvas.width + 200 - obj.radius) {
         accelerationX += -borderForceFactor;
       }
-      if (obj.x < obj.radius) {
+      if (obj.x < obj.radius - 200) {
         accelerationX += borderForceFactor;
       }
-      if (obj.y > canvas.height - obj.radius) {
+      if (obj.y > canvas.height + 200 - obj.radius) {
         accelerationY += -borderForceFactor;
       }
-      if (obj.y < obj.radius) {
+      if (obj.y < obj.radius - 200) {
         accelerationY += borderForceFactor;
       }
-
-
 
       // mouse push
       const dx = mouseX - obj.x;
       const dy = mouseY - obj.y;
       const distance = Math.sqrt(dx * dx + dy * dy);
 
-      const forceFactor = 100;
+      const forceFactor = 10;
       if (distance < 200
       ) {
         accelerationX += -dx * forceFactor;
@@ -132,7 +146,7 @@ function update(dt) {
       // random movement
       obj.timeSinceRandomForceChanged += dt;
       if (obj.timeSinceRandomForceChanged > 0.5) {
-        const randomForce = 500;
+        const randomForce = 100;
         obj.timeSinceRandomForceChanged = 0;
         obj.randomForceX = (Math.random() - 0.5) * randomForce;
         obj.randomForceY = (Math.random() - 0.5) * randomForce;
@@ -140,7 +154,6 @@ function update(dt) {
 
       accelerationX += obj.randomForceX;
       accelerationY += obj.randomForceY;
-
 
 
       obj.vx += accelerationX * dt;
@@ -156,7 +169,8 @@ function update(dt) {
   for (const obj of objects) {
 
 
-    ctx.fillStyle = obj.isFixed ? "black" : "red"
+    ctx.fillStyle = obj.isFixed ? "white" : "red"
+    ctx.s
 
     const rotation = Math.atan2(obj.vy, obj.vx);
     ctx.save()
@@ -169,3 +183,4 @@ function update(dt) {
 
   }
 }
+
