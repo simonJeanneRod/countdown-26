@@ -8,12 +8,16 @@ var img = new Image()
 img.src = './background.png'
 run(update)
 
-var img = new Image()
-img.src = './crabe.png'
+var img1 = new Image()
+img1.src = './crabe1.png'
+
+var img2 = new Image()
+img2.src = './crabe2.png'
+
 
 const objects = []
 
-for (let i = 0; i < 60; i++) {
+for (let i = 0; i < 25; i++) {
 
   createObject(
     Math.random() * canvas.width,
@@ -28,11 +32,12 @@ function createObject(x, y, isFixed = false) {
     y: y,
     vx: 0,
     vy: 0,
-    radius: 200,
+    radius: 180,
     isFixed: isFixed,
     randomForceX: 0,
     randomForceY: 0,
-    timeSinceRandomForceChanged: Math.random() * 0.1
+    timeSinceRandomForceChanged: Math.random() * 0.1,
+    rotation: Math.random() * Math.PI * 2
   }
   objects.push(obj)
   return obj;
@@ -41,45 +46,19 @@ function createObject(x, y, isFixed = false) {
 let centerx = canvas.width / 2
 let centery = canvas.height / 2
 
-createObjectF(centerx - 464, centery - 645)
-createObjectF(centerx - 275, centery - 709)
+createObjectF(centerx - 464, centery - 645)   // crochet à gauche
 createObjectF(centerx - 180, centery - 739)
-createObjectF(centerx - 82, centery - 758)
-createObjectF(centerx + 17, centery - 763)
-createObjectF(centerx + 116, centery - 760)
-createObjectF(centerx + 215, centery - 744)
-createObjectF(centerx + 307, centery - 709)
+createObjectF(centerx + 116, centery - 760)   // sommet
 createObjectF(centerx + 385, centery - 647)
-createObjectF(centerx + 449, centery - 571)
-createObjectF(centerx + 499, centery - 485)
-createObjectF(centerx + 528, centery - 390)
-createObjectF(centerx + 508, centery - 294)
-createObjectF(centerx + 454, centery - 211)
+createObjectF(centerx + 528, centery - 390)   // flanc droit
 createObjectF(centerx + 387, centery - 137)
-createObjectF(centerx + 309, centery - 76)
-createObjectF(centerx + 222, centery - 27)
-createObjectF(centerx + 135, centery + 21)
-createObjectF(centerx + 67, centery + 91)
-createObjectF(centerx - 2, centery + 161)
-createObjectF(centerx - 70, centery + 231)
-createObjectF(centerx - 138, centery + 301)
-createObjectF(centerx - 207, centery + 371)
-createObjectF(centerx - 275, centery + 441)
-createObjectF(centerx - 343, centery + 511)
-createObjectF(centerx - 412, centery + 581)
-createObjectF(centerx - 480, centery + 651)
-createObjectF(centerx - 548, centery + 721)
-createObjectF(centerx - 616, centery + 790)
-createObjectF(centerx - 512, centery + 790)
-createObjectF(centerx - 408, centery + 790)
-createObjectF(centerx - 304, centery + 790)
-createObjectF(centerx - 200, centery + 790)
-createObjectF(centerx - 96, centery + 790)
-createObjectF(centerx + 8, centery + 790)
-createObjectF(centerx + 112, centery + 790)
-createObjectF(centerx + 217, centery + 790)
-createObjectF(centerx + 321, centery + 790)
-createObjectF(centerx + 425, centery + 790)
+createObjectF(centerx + 135, centery + 21)    // début de la diagonale
+createObjectF(centerx - 115, centery + 277)
+createObjectF(centerx - 366, centery + 534)
+createObjectF(centerx - 616, centery + 790)   // coin en bas à gauche
+createObjectF(centerx - 269, centery + 790)
+createObjectF(centerx + 78, centery + 790)
+createObjectF(centerx + 425, centery + 790)   // bout de la base
 
 function createObjectF(x, y) {
   const obj = {
@@ -87,13 +66,13 @@ function createObjectF(x, y) {
     y: y,
     vx: 0,
     vy: 0,
-    radius: 70,
+    radius: 150,
     touched: false,
     isFixed: true,
 
     randomForceX: 0,
     randomForceY: 0,
-    timeSinceRandomForceChanged: Math.random() * 0.1
+    timeSinceRandomForceChanged: Math.random() * 0.1,
   }
   objects.push(obj)
   return obj;
@@ -110,7 +89,7 @@ function update(dt) {
   // fixed objects become repilsive when touched by the mouse
   // fixed objects become repulsive when touched by the mouse
   for (const obj of objects) {
-    if (obj.isFixed) {
+    if (!obj.isFixed) {
       const dx = mouseX - obj.x;
       const dy = mouseY - obj.y;
       const distance = Math.sqrt(dx * dx + dy * dy);
@@ -121,31 +100,55 @@ function update(dt) {
     }
   }
 
+
+
+  //find target
+
+  for (const obj of objects) {
+
+    if (!obj.isFixed || obj.target)
+      continue;
+
+    for (const other of objects) {
+      if (obj !== other && other.touched && !other.hasTarget) {
+
+        const dx = obj.x - other.x;
+        const dy = obj.y - other.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        const minDistance = obj.radius + other.radius;
+
+        if (distance < minDistance) {
+
+          obj.target = other;
+          other.hasTarget = true;
+          break;
+        }
+
+      }
+    }
+  }
+
+  for (const obj of objects) {
+    obj.accelerationX = 0;
+    obj.accelerationY = 0;
+  }
+  for (const obj of objects) {
+
+    if (obj.target) {
+
+      const dx = obj.x - obj.target.x;
+      const dy = obj.y - obj.target.y;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+
+      const forceFactor = 2000;
+      obj.target.accelerationX += (dx / distance) * forceFactor;
+      obj.target.accelerationY += (dy / distance) * forceFactor;
+    }
+
+  }
   for (const obj of objects) {
 
     if (!obj.isFixed) {
-
-      let accelerationX = 0;
-      let accelerationY = 0;
-
-
-      //static shape repulsion
-      for (const other of objects) {
-        if (obj !== other && other.isFixed) {
-          if (other.touched) {
-            const dx = obj.x - other.x;
-            const dy = obj.y - other.y;
-            const distance = Math.sqrt(dx * dx + dy * dy);
-            const minDistance = obj.radius + other.radius;
-
-            if (distance < minDistance) {
-              const forceFactor = 200;
-              accelerationX += (dx / distance) * forceFactor;
-              accelerationY += (dy / distance) * forceFactor;
-            }
-          }
-        }
-      }
 
 
 
@@ -159,8 +162,8 @@ function update(dt) {
 
           if (distance < minDistance) {
             const forceFactor = 1000;
-            accelerationX += (dx / distance) * forceFactor;
-            accelerationY += (dy / distance) * forceFactor;
+            obj.accelerationX += (dx / distance) * forceFactor;
+            obj.accelerationY += (dy / distance) * forceFactor;
 
 
 
@@ -170,17 +173,17 @@ function update(dt) {
       // border repulsion
 
       const borderForceFactor = 15000;
-      if (obj.x > canvas.width + 250 - obj.radius) {
-        accelerationX += -borderForceFactor;
+      if (obj.x > canvas.width + 30 - obj.radius) {
+        obj.accelerationX += -borderForceFactor;
       }
-      if (obj.x < obj.radius - 250) {
-        accelerationX += borderForceFactor;
+      if (obj.x < obj.radius - 30) {
+        obj.accelerationX += borderForceFactor;
       }
-      if (obj.y > canvas.height + 250 - obj.radius) {
-        accelerationY += -borderForceFactor;
+      if (obj.y > canvas.height + 30 - obj.radius) {
+        obj.accelerationY += -borderForceFactor;
       }
-      if (obj.y < obj.radius - 250) {
-        accelerationY += borderForceFactor;
+      if (obj.y < obj.radius - 30) {
+        obj.accelerationY += borderForceFactor;
       }
 
       // mouse push
@@ -188,11 +191,11 @@ function update(dt) {
       const dy = mouseY - obj.y;
       const distance = Math.sqrt(dx * dx + dy * dy);
 
-      const forceFactor = 10;
-      if (distance < 200
+      const forceFactor = 20;
+      if (distance < 300
       ) {
-        accelerationX += -dx * forceFactor;
-        accelerationY += -dy * forceFactor;
+        obj.accelerationX += -dx * forceFactor;
+        obj.accelerationY += -dy * forceFactor;
       }
 
       // random movement
@@ -204,12 +207,12 @@ function update(dt) {
         obj.randomForceY = (Math.random() - 0.5) * randomForce;
       }
 
-      accelerationX += obj.randomForceX;
-      accelerationY += obj.randomForceY;
+      obj.accelerationX += obj.randomForceX;
+      obj.accelerationY += obj.randomForceY;
 
 
-      obj.vx += accelerationX * dt;
-      obj.vy += accelerationY * dt;
+      obj.vx += obj.accelerationX * dt;
+      obj.vy += obj.accelerationY * dt;
       obj.vx *= 0.95;
       obj.vy *= 0.95;
       obj.x += obj.vx * dt;
@@ -217,21 +220,46 @@ function update(dt) {
 
 
     }
+
+    if (math.len(obj.vx, obj.vy) > 50) {
+      const targetRotation = Math.atan2(obj.vy, obj.vx);
+      obj.rotation = math.lerpAngleRad(obj.rotation, targetRotation, 0.01);
+    }
   }
 
-
+  const debug = false
   for (const obj of objects) {
 
 
-    ctx.globalAlpha = obj.isFixed ? 0 : 1
+    const staticAlpha = debug ? 0.5 : 0;
+    ctx.globalAlpha = obj.isFixed ? staticAlpha : 1
 
 
-    const rotation = Math.atan2(obj.vy, obj.vx);
     ctx.save()
     ctx.beginPath()
     ctx.translate(obj.x, obj.y);
-    ctx.rotate(rotation)
-    ctx.drawImage(img, - obj.radius, - obj.radius, obj.radius * 2, obj.radius * 2)
+    ctx.rotate(obj.rotation)
+    ctx.arc(0, 0, obj.radius, obj.radius, 0, Math.PI * 2);
+
+    if (debug) {
+
+      ctx.fillStyle = obj.touched ? "red" : "green"
+      if (obj.target || obj.hasTarget) {
+        ctx.strokeStyle = "blue"
+        ctx.lineWidth = 15;
+        ctx.stroke();
+      }
+
+      ctx.fill();
+    }
+    ctx.save()
+    const legRotation = Math.sin((obj.x + obj.y) / 8) * 0.1;
+    ctx.rotate(legRotation);
+    ctx.drawImage(img2, - obj.radius, - obj.radius, obj.radius * 2, obj.radius * 2)
+    ctx.restore()
+
+    ctx.drawImage(img1, - obj.radius, - obj.radius, obj.radius * 2, obj.radius * 2)
+
     ctx.restore()
 
   }
