@@ -10,63 +10,44 @@ let backgroundwh = 2000
 let xbckgrnd = - backgroundw / 2
 let ybckgrnd = - backgroundwh / 2
 
-let targetw = backgroundw / 6
-let targeth = backgroundw / 6
-let xtrgt = - targetw / 2
-let ytrgt = - targeth / 2
+let targetw = backgroundw / 5.5
+let targeth = backgroundw / 5.5
+let xtrgt = - 0
+let ytrgt = - 0
 
-const arrows = [{
-  x: 100,
-  y: 100,
+
+const targets3 = [
+  [0, -200],     // cible 0 : pointe du milieu
+  [200, 75],     // cible 1 : bas droite
+  [200, -460],   // cible 2 : haut droite
+  [-150, 190],   // cible 3 : bas gauche
+  [-150, -460],  // cible 4 : haut gauche
+]
+
+
+const points3 = [
+  [270, -30, 0], [177, -40, 0], [80, 20, 0],
+
+  [400, 130, 1], [377, 260, 1], [275, 230, 1],
+
+  [330, -369, 2], [377, -287, 2], [350, -205, 2],
+
+  [119, 350, 3], [27, 330, 3], [-65, 387, 3],
+
+  [-65, -263, 4], [27, -287, 4], [119, -320, 4],
+]
+
+const arrows = points3.map(([x, y, cible]) => ({
+  x: x,
+  y: y,
+  cible: cible,
   shot: false,
   spring: new Spring({
-    position: 2000, // start position
-    frequency: 30, // oscillations per second (approximate)
-    halfLife: 0.1// time until amplitude is halved
+    position: 2000,
+    frequency: 30,
+    halfLife: 0.1
   })
-},
-{
-  x: 200,
-  y: 300,
-  shot: false,
-  spring: new Spring({
-    position: 2000, // start position
-    frequency: 30, // oscillations per second (approximate)
-    halfLife: 0.1// time until amplitude is halved
-  })
-}, {
-  x: 300,
-  y: 400,
-  shot: false,
-  spring: new Spring({
-    position: 2000, // start position
-    frequency: 30, // oscillations per second (approximate)
-    halfLife: 0.1// time until amplitude is halved
-  })
-}, {
-  x: 400,
-  y: 500,
-  shot: false,
-  spring: new Spring({
-    position: 2000, // start position
-    frequency: 30, // oscillations per second (approximate)
-    halfLife: 0.1// time until amplitude is halved
-  })
-},]
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+}))
 
 
 const stretch = 0.0000002
@@ -91,11 +72,28 @@ function update(dt) {
 
   const pressed = input.isPressed()
 
-  if (pressed && !counter_pressed && counter < arrows.length) {
-    arrows[counter].shot = true
-    arrows[counter].spring.target = 0
-    counter++
-    console.log(counter)
+
+  if (pressed && !counter_pressed) {
+    const mouseX = input.getX() - canvas.width / 2
+    const mouseY = input.getY() - canvas.height / 2
+
+    for (let i = 0; i < targets3.length; i++) {
+      const [x, y] = targets3[i]
+
+      const clicked = Math.hypot(mouseX - (x + 205), mouseY - (y + 235)) < 130
+
+      if (clicked) {
+        for (const arrow of arrows) {
+          if (arrow.cible === i && !arrow.shot) {
+            arrow.shot = true
+            arrow.spring.target = 0
+            counter++
+            console.log(counter)
+            break
+          }
+        }
+      }
+    }
   }
 
   counter_pressed = pressed
@@ -106,14 +104,12 @@ function update(dt) {
   const centerY = canvas.height / 2
 
 
-  //arrows appear one by one
-
 
 
 
   for (const arrow of arrows) {
-    // update the spring (make it move)
-    arrow.spring.step(dt) // deltaTime is in seconds
+    // update the spring 
+    arrow.spring.step(dt)
 
   }
 
@@ -125,7 +121,12 @@ function update(dt) {
 
   ctx.drawImage(img, xbckgrnd, ybckgrnd, backgroundw, backgroundwh)
 
-  ctx.drawImage(img2, xtrgt, ytrgt, targetw, targeth)
+
+
+
+  for (const [x, y] of targets3) {
+    ctx.drawImage(img2, xtrgt + x, ytrgt + y, targetw, targeth)
+  }
 
   ctx.fillStyle = "black"
   ctx.beginPath()

@@ -5,14 +5,19 @@ const { renderer, input, math, run, finish } = createEngine()
 const { ctx, canvas } = renderer
 var img = new Image()
 
-img.src = './background.png'
+
+
 run(update)
+
 
 var img1 = new Image()
 img1.src = './crabe1.png'
 
 var img2 = new Image()
 img2.src = './crabe2.png'
+
+var img3 = new Image()
+img3.src = './background2.png'
 
 
 const objects = []
@@ -80,7 +85,7 @@ function createObjectF(x, y) {
 
 
 function update(dt) {
-
+  ctx.drawImage(img3, 0, 0, canvas.width, canvas.width)
 
   const mouseX = input.getX()
   const mouseY = input.getY()
@@ -255,7 +260,9 @@ function update(dt) {
     ctx.save()
     const legRotation = Math.sin((obj.x + obj.y) / 8) * 0.1;
     ctx.rotate(legRotation);
+
     ctx.drawImage(img2, - obj.radius, - obj.radius, obj.radius * 2, obj.radius * 2)
+
     ctx.restore()
 
     ctx.drawImage(img1, - obj.radius, - obj.radius, obj.radius * 2, obj.radius * 2)
@@ -263,5 +270,6 @@ function update(dt) {
     ctx.restore()
 
   }
+
 }
 

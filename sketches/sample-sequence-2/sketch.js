@@ -91,8 +91,10 @@ function update(dt) {
         scaleSpring.target = 1.2
         break;
     }
+
     // change state
   }
+
 
 
   ySpring.step(dt)
