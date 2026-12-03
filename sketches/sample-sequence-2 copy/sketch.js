@@ -37,7 +37,7 @@ function createObject(x, y, isFixed = false) {
     y: y,
     vx: 0,
     vy: 0,
-    radius: 180,
+    radius: 210,
     isFixed: isFixed,
     randomForceX: 0,
     randomForceY: 0,
@@ -92,7 +92,7 @@ function update(dt) {
 
 
   // fixed objects become repilsive when touched by the mouse
-  // fixed objects become repulsive when touched by the mouse
+
   for (const obj of objects) {
     if (!obj.isFixed) {
       const dx = mouseX - obj.x;

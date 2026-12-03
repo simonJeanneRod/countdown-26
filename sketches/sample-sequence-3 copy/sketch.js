@@ -17,11 +17,11 @@ let ytrgt = - 0
 
 
 const targets3 = [
-  [0, -200],     // cible 0 : pointe du milieu
-  [200, 75],     // cible 1 : bas droite
-  [200, -460],   // cible 2 : haut droite
-  [-150, 190],   // cible 3 : bas gauche
-  [-150, -460],  // cible 4 : haut gauche
+  [0, -200],
+  [200, 75],
+  [200, -460],
+  [-150, 190],
+  [-150, -460],
 ]
 
 

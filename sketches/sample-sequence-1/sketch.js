@@ -14,6 +14,7 @@ const spring = new Spring({
 
 function update(dt) {
 
+
 	if (input.isPressed()) {
 		spring.target = canvas.width
 	}
@@ -36,6 +37,7 @@ function update(dt) {
 	ctx.translate(x, y)
 	ctx.rotate(math.toRadian(-spring.velocity * 0.03))
 	ctx.fillText("1", 0, 0)
+
 
 	if (spring.position >= canvas.width - 10) {
 		finish()
