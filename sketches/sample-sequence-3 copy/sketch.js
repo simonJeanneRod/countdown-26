@@ -27,13 +27,9 @@ const targets3 = [
 
 const points3 = [
   [270, -30, 0], [177, -40, 0], [80, 20, 0],
-
   [400, 130, 1], [377, 260, 1], [275, 230, 1],
-
   [330, -369, 2], [377, -287, 2], [350, -205, 2],
-
   [119, 350, 3], [27, 330, 3], [-65, 387, 3],
-
   [-65, -263, 4], [27, -287, 4], [119, -320, 4],
 ]
 
@@ -52,6 +48,17 @@ const arrows = points3.map(([x, y, cible]) => ({
 
 const stretch = 0.0000002
 
+// sortie finale de la scène
+let exitTime = -1          // -1 = la sortie n'a pas encore commencé
+const exitDuration = 2.5   // durée de la sortie, en secondes
+
+// easing : recule un peu, puis accélère de plus en plus
+function easeInBack(t) {
+  const c1 = 5        // force du recul (0 = pas de recul)
+  const c3 = c1 + 9
+  return c3 * t * t * t - c1 * t * t
+}
+
 run(update)
 
 
@@ -67,6 +74,7 @@ img3.src = './flechette.png'
 
 let counter = 0
 let counter_pressed = false
+
 
 function update(dt) {
 
@@ -89,6 +97,15 @@ function update(dt) {
             arrow.spring.target = 0
             counter++
             console.log(counter)
+
+            if (counter === 15) {
+              setTimeout(() => {
+                exitTime = 0        // la sortie commence
+              }, 1000)
+              setTimeout(() => {
+                finish()
+              }, 3600)              // 1 s d'attente + 2,5 s de sortie
+            }
             break
           }
         }
@@ -113,11 +130,22 @@ function update(dt) {
 
   }
 
+  // avancement de la sortie : de 0 (début) à 1 (fin)
+  let progress = 0
+  if (exitTime >= 0) {
+    exitTime += dt
+    progress = Math.min(exitTime / exitDuration, 1)
+  }
+  const sceneX = easeInBack(progress) * canvas.width
+
 
 
 
   ctx.reset();
   ctx.translate(canvas.width / 2, canvas.height / 2)
+
+  // la scène glisse le long de la diagonale du muret
+  ctx.translate(sceneX, sceneX * -0.4)
 
   ctx.drawImage(img, xbckgrnd, ybckgrnd, backgroundw, backgroundwh)
 
@@ -145,6 +173,7 @@ function update(dt) {
     ctx.scale(scaleX, scaleY)
     ctx.drawImage(img3, xtrgt, ytrgt, targetw, targeth)
     ctx.restore()
+
   }
 
 

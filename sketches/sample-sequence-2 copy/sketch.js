@@ -24,10 +24,15 @@ const objects = []
 
 for (let i = 0; i < 25; i++) {
 
-  createObject(
-    Math.random() * canvas.width,
-    Math.random() * canvas.height
+  // start outside the canvas, all around it, facing the center
+  const angle = Math.random() * Math.PI * 2
+  const distance = Math.sqrt(canvas.width * canvas.width + canvas.height * canvas.height) / 2 + 300
+
+  const obj = createObject(
+    canvas.width / 2 + Math.cos(angle) * distance,
+    canvas.height / 2 + Math.sin(angle) * distance
   )
+  obj.rotation = angle + Math.PI
 }
 
 
@@ -42,7 +47,8 @@ function createObject(x, y, isFixed = false) {
     randomForceX: 0,
     randomForceY: 0,
     timeSinceRandomForceChanged: Math.random() * 0.1,
-    rotation: Math.random() * Math.PI * 2
+    rotation: Math.random() * Math.PI * 2,
+    arrived: false
   }
   objects.push(obj)
   return obj;
@@ -84,8 +90,31 @@ function createObjectF(x, y) {
 }
 
 
+// intro : fade from white, and the crabs walk in from outside the canvas
+
+let timeSinceStart = 0
+
+const fadeInDuration = 1   // seconds of fade from white, at the start
+const arrivalRadius = Math.min(canvas.width, canvas.height) / 3   // a crab has arrived when it is this close to the center
+
+
+// finish sequence : when every target has its crab, wait, then all the crabs leave
+
+let allPlaced = false
+let timeSinceAllPlaced = 0
+let allOut = false
+let timeSinceAllOut = 0
+let finished = false
+
+const waitFreeCrabs = 5     // seconds before the free crabs leave
+const waitPlacedCrabs = 3   // seconds after that, before the placed crabs leave
+const fadeDuration = 1      // seconds of fade to white, before finish
+
+
 function update(dt) {
   ctx.drawImage(img3, 0, 0, canvas.width, canvas.width)
+
+  timeSinceStart += dt;
 
   const mouseX = input.getX()
   const mouseY = input.getY()
@@ -133,13 +162,34 @@ function update(dt) {
     }
   }
 
+
+  // all placed : every target has its crab
+
+  if (!allPlaced) {
+    allPlaced = true;
+    for (const obj of objects) {
+      if (obj.isFixed && !obj.target) {
+        allPlaced = false;
+      }
+    }
+  }
+
+  if (allPlaced) {
+    timeSinceAllPlaced += dt;
+  }
+
+  const freeCrabsLeave = allPlaced && timeSinceAllPlaced > waitFreeCrabs;
+  const placedCrabsLeave = allPlaced && timeSinceAllPlaced > waitFreeCrabs + waitPlacedCrabs;
+
+
   for (const obj of objects) {
     obj.accelerationX = 0;
     obj.accelerationY = 0;
   }
   for (const obj of objects) {
 
-    if (obj.target) {
+    // placed crabs are not attracted anymore when they leave
+    if (obj.target && !placedCrabsLeave) {
 
       const dx = obj.x - obj.target.x;
       const dy = obj.y - obj.target.y;
@@ -175,20 +225,57 @@ function update(dt) {
           }
         }
       }
-      // border repulsion
+      // arriving : walk toward the center, until close enough
 
-      const borderForceFactor = 15000;
-      if (obj.x > canvas.width + 30 - obj.radius) {
-        obj.accelerationX += -borderForceFactor;
+      if (!obj.arrived) {
+        const dx = canvas.width / 2 - obj.x;
+        const dy = canvas.height / 2 - obj.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < arrivalRadius) {
+          obj.arrived = true;
+        } else {
+          const forceFactor = 1500;
+          obj.accelerationX += (dx / distance) * forceFactor;
+          obj.accelerationY += (dy / distance) * forceFactor;
+        }
       }
-      if (obj.x < obj.radius - 30) {
-        obj.accelerationX += borderForceFactor;
+
+      // leaving : repulsed by every target, abusively
+
+      const leaving = obj.hasTarget ? placedCrabsLeave : freeCrabsLeave;
+      if (leaving) {
+        for (const other of objects) {
+          if (other.isFixed) {
+            const dx = obj.x - other.x;
+            const dy = obj.y - other.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance > 0) {
+              const forceFactor = 600;
+              obj.accelerationX += (dx / distance) * forceFactor;
+              obj.accelerationY += (dy / distance) * forceFactor;
+            }
+          }
+        }
       }
-      if (obj.y > canvas.height + 30 - obj.radius) {
-        obj.accelerationY += -borderForceFactor;
-      }
-      if (obj.y < obj.radius - 30) {
-        obj.accelerationY += borderForceFactor;
+
+      // border repulsion (only once the crab has arrived, and not anymore once the crabs leave)
+
+      if (obj.arrived && !freeCrabsLeave) {
+        const borderForceFactor = 15000;
+        if (obj.x > canvas.width + 30 - obj.radius) {
+          obj.accelerationX += -borderForceFactor;
+        }
+        if (obj.x < obj.radius - 30) {
+          obj.accelerationX += borderForceFactor;
+        }
+        if (obj.y > canvas.height + 30 - obj.radius) {
+          obj.accelerationY += -borderForceFactor;
+        }
+        if (obj.y < obj.radius - 30) {
+          obj.accelerationY += borderForceFactor;
+        }
       }
 
       // mouse push
@@ -232,6 +319,32 @@ function update(dt) {
     }
   }
 
+
+  // all out : every crab is out of the canvas
+
+  if (placedCrabsLeave && !allOut) {
+    allOut = true;
+    for (const obj of objects) {
+      if (!obj.isFixed) {
+        const out = obj.x < -obj.radius || obj.x > canvas.width + obj.radius || obj.y < -obj.radius || obj.y > canvas.height + obj.radius;
+        if (!out) {
+          allOut = false;
+        }
+      }
+    }
+  }
+
+  if (allOut) {
+    timeSinceAllOut += dt;
+  }
+
+  // finish : after the fade to white
+
+  if (allOut && timeSinceAllOut > fadeDuration && !finished) {
+    finished = true;
+    finish();
+  }
+
   const debug = false
   for (const obj of objects) {
 
@@ -271,5 +384,24 @@ function update(dt) {
 
   }
 
-}
+  // fade from white, at the start
 
+  if (timeSinceStart < fadeInDuration) {
+    ctx.save()
+    ctx.globalAlpha = 1 - timeSinceStart / fadeInDuration
+    ctx.fillStyle = "white"
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.restore()
+  }
+
+  // fade to white
+
+  if (allOut) {
+    ctx.save()
+    ctx.globalAlpha = Math.min(1, timeSinceAllOut / fadeDuration)
+    ctx.fillStyle = "white"
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.restore()
+  }
+
+}

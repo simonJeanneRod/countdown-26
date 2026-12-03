@@ -5,8 +5,15 @@ const { renderer, input, math, run, finish, } = createEngine()
 const { ctx, canvas } = renderer
 
 
+// responsive : tout est placé sur l'image de 2000 px, puis mis à l'échelle de l'écran
+const echelle = Math.min(canvas.width, canvas.height) / 2000
+
+// bord gauche / droit du canvas, en px de l'image
+const bord = canvas.width / 2 / echelle
+
+
 const physics = new VerletPhysics()
-physics.gravityY = 2000
+physics.gravityY = 2000 * echelle
 
 const dragManager = new DragManager()
 
@@ -35,7 +42,26 @@ imgpanneau.src = './panneau.png'
 var imgeclair = new Image()
 imgeclair.src = './eclair.png'
 
-let eclair = null
+// éclair : centré sur le canvas, à la hauteur de la souris
+let eclairw = 1600
+let eclairh = 1600
+
+let eclair = false
+
+
+// négatif + éclair pendant 200 ms
+
+function electrocution() {
+
+	canvas.style.filter = "invert(1)"
+
+	eclair = true
+
+	setTimeout(() => {
+		canvas.style.filter = "none"
+		eclair = false
+	}, 200)
+}
 
 
 const objects = []
@@ -61,25 +87,27 @@ function createObject(x, y, radius, img) {
 }
 
 
-const gravity = 5000
-const bounce = 0.1
+const gravity = 4000
+const bounce = 0.01
 const stretch = 0.000001
+const rotation = 0.00003   // très légère rotation liée à la vitesse
 
 const cables = []
 
+// positions en px de l'image : le début est accroché au poteau, la fin au bord du canvas ou au-delà
 function createCable(xstart, ystart, xend, yend) {
 	const chain = physics.createChain({
-		startPositionX: canvas.width / 2 + xstart,
-		startPositionY: canvas.height / 2 + ystart,
-		endPositionX: canvas.width / 2 + xend,
-		endPositionY: canvas.height / 2 + yend,
+		startPositionX: canvas.width / 2 + xstart * echelle,
+		startPositionY: canvas.height / 2 + ystart * echelle,
+		endPositionX: canvas.width / 2 + xend * echelle,
+		endPositionY: canvas.height / 2 + yend * echelle,
 		elementCount: 23,
 		linkOptions: {
 			stiffness: 1
 		},
 		bodyOptions: {
 			drag: 0.1,
-			radius: 50
+			radius: 50 * echelle
 		}
 	})
 
@@ -92,6 +120,12 @@ function createCable(xstart, ystart, xend, yend) {
 			target: o,
 			onStartDrag: o => {
 				o.isFixed = true
+
+				// câble touché : négatif + éclair, et il se détache du poteau
+				if (chain.bodies[0].isFixed) {
+					chain.bodies[0].isFixed = false
+					electrocution()
+				}
 			},
 			onStopDrag: o => {
 				o.isFixed = false
@@ -103,13 +137,28 @@ function createCable(xstart, ystart, xend, yend) {
 	return chain
 }
 
-createCable(100, -500, -canvas.width / 2, 0)
-createCable(100, -500, -canvas.width / 2 - 100, -300)
+createCable(100, -500, -bord - 1000, -1000)
+createCable(100, -500, -bord - 100 - 1000, -300)
 
-createCable(200, -500, canvas.width / 2 + 100, -200)
-createCable(100, 750, canvas.width / 2 + 100, 150)
+createCable(200, -500, bord + 100, -200)
+createCable(100, 750, bord + 100, 150)
 
-createCable(-130, 560, -canvas.width * 50, 400)
+createCable(-130, 560, -bord - 100, 560)
+
+
+// les câbles se posent avant le lancement : rien ne bouge au départ
+for (let i = 0; i < 300; i++) {
+	physics.update(1 / 60)
+}
+
+
+// fin : tout est détaché, on attend 5 secondes, le mât est électrifié, puis finish
+
+let toutDetache = false
+let tempsDepuisDetache = 0
+let fini = false
+
+const attenteMat = 5   // secondes entre le dernier élément détaché et le mât électrifié
 
 run(update)
 
@@ -118,20 +167,16 @@ run(update)
 function update(dt) {
 
 
-	// physique cable
-	physics.bounds = {
-		bottom: canvas.height
-	}
-
+	// physique cable (pas de sol : les câbles détachés pendent librement)
 	dragManager.update(input.getX(), input.getY(), input.isPressed())
 	physics.update(dt)
 
 
-	const mouseX = input.getX() - canvas.width / 2
-	const mouseY = input.getY() - canvas.height / 2
+	const mouseX = (input.getX() - canvas.width / 2) / echelle
+	const mouseY = (input.getY() - canvas.height / 2) / echelle
 	const pressed = input.isPressed()
 
-	// survol 
+	// survol
 	for (const obj of objects) {
 
 		if (!obj.fixed) continue
@@ -143,21 +188,14 @@ function update(dt) {
 
 		if (pressed && Math.abs(dx) < obj.radius && Math.abs(dy) < obj.radius) {
 
-			canvas.style.filter = "invert(1)"
-
 			obj.fixed = false
 
-			eclair = { x: 500, y: 0, }
-
-			setTimeout(() => {
-				canvas.style.filter = "none"
-				eclair = null
-			}, 200)
+			electrocution()
 		}
 
 	}
 
-	// physique 
+	// physique
 	for (const obj of objects) {
 
 		if (obj.fixed) continue
@@ -173,6 +211,36 @@ function update(dt) {
 	}
 
 
+	// tout est détaché : les objets sont tombés et les câbles ne tiennent plus au poteau
+
+	if (!toutDetache) {
+		toutDetache = true
+		for (const obj of objects) {
+			if (obj.fixed) toutDetache = false
+		}
+		for (const chain of cables) {
+			if (chain.bodies[0].isFixed) toutDetache = false
+		}
+	}
+
+	if (toutDetache) {
+		tempsDepuisDetache += dt
+	}
+
+	// mât électrifié, puis fin
+
+	if (toutDetache && tempsDepuisDetache > attenteMat && !fini) {
+
+		fini = true
+
+		electrocution()
+
+		setTimeout(() => {
+			finish()
+		}, 200)
+	}
+
+
 
 	ctx.reset()
 	ctx.translate(canvas.width / 2, canvas.height / 2)
@@ -182,6 +250,9 @@ function update(dt) {
 	ctx.rect(-canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height)
 	ctx.fillStyle = "white"
 	ctx.fill()
+
+	// à partir d'ici, on dessine en px de l'image, à l'échelle de l'écran
+	ctx.scale(echelle, echelle)
 
 	ctx.beginPath()
 	ctx.drawImage(imglampadaire, xbckgrnd, ybckgrnd, backgroundw, backgroundwh)
@@ -196,8 +267,13 @@ function update(dt) {
 		const scaleX = 1 - s
 		const scaleY = 1 + s
 
+		// rotation : plus l'objet tombe vite, plus il penche, du côté où il part
+		const vitesse = Math.sqrt(obj.vx * obj.vx + obj.vy * obj.vy)
+		const angle = Math.sign(obj.vx) * vitesse * rotation
+
 		ctx.save()
 		ctx.translate(obj.x, obj.y)
+		ctx.rotate(angle)
 		ctx.scale(scaleX, scaleY)
 		ctx.beginPath()
 		ctx.drawImage(obj.img, - obj.radius, -obj.radius, obj.radius * 2, obj.radius * 2)
@@ -206,18 +282,18 @@ function update(dt) {
 		ctx.restore()
 	}
 
+	// éclair : il part du haut du canvas, centré sur la souris en x
+
+	if (eclair) {
+		ctx.drawImage(imgeclair, mouseX - eclairw / 2, - canvas.height / 2 / echelle, eclairw, eclairh)
+	}
+
 
 	// câbles
 
 	ctx.resetTransform()
 
-	// éclair
-
-	if (eclair) {
-		ctx.drawImage(imgeclair, eclair.x, eclair.y, 2400, 1500)
-	}
-
-	ctx.lineWidth = 10
+	ctx.lineWidth = 10 * echelle
 	ctx.strokeStyle = "black"
 	ctx.lineJoin = "round"
 
