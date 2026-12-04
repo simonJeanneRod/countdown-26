@@ -57,9 +57,16 @@ function electrocution() {
 
 	eclair = true
 
+	impactSound.play({
+		rate: 1 + Math.random() * 0.3,
+		volume: 0.5 + Math.random() * 0.1
+	})
+
+
 	setTimeout(() => {
 		canvas.style.filter = "none"
 		eclair = false
+
 	}, 200)
 }
 

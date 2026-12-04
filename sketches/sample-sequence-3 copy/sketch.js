@@ -5,6 +5,11 @@ const { renderer, input, math, run, finish, audio } = createEngine()
 const { ctx, canvas } = renderer
 
 
+// nouveau : taille du canvas sur ton Mac, pour laquelle la scène a été réglée
+const refWidth = 3600
+const refHeight = 2076
+
+
 let backgroundw = 2000
 let backgroundwh = 2000
 let xbckgrnd = - backgroundw / 2
@@ -39,7 +44,7 @@ const arrows = points3.map(([x, y, cible]) => ({
   cible: cible,
   shot: false,
   spring: new Spring({
-    position: 2000,
+    position: 4000,   // nouveau : plus loin, pour rester caché même sur un écran très large
     frequency: 30,
     halfLife: 0.1
   })
@@ -80,12 +85,16 @@ let counter_pressed = false
 
 function update(dt) {
 
+  // nouveau : échelle de la scène, pour garder les mêmes marges sur tous les écrans
+  const scale = Math.min(canvas.width / refWidth, canvas.height / refHeight)
+
   const pressed = input.isPressed()
 
 
   if (pressed && !counter_pressed) {
-    const mouseX = input.getX() - canvas.width / 2
-    const mouseY = input.getY() - canvas.height / 2
+    // nouveau : on divise par scale pour retrouver les coordonnées de ta composition
+    const mouseX = (input.getX() - canvas.width / 2) / scale
+    const mouseY = (input.getY() - canvas.height / 2) / scale
 
     for (let i = 0; i < targets3.length; i++) {
       const [x, y] = targets3[i]
@@ -153,6 +162,9 @@ function update(dt) {
 
   // la scène glisse le long de la diagonale du muret
   ctx.translate(sceneX, sceneX * -0.4)
+
+  // nouveau : tout ce qui est dessiné ensuite est mis à l'échelle de l'écran
+  ctx.scale(scale, scale)
 
   ctx.drawImage(img, xbckgrnd, ybckgrnd, backgroundw, backgroundwh)
 
