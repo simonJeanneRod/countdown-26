@@ -1,6 +1,6 @@
 import { createEngine } from "countdown-engine"
 
-const { renderer, input, math, run, finish, } = createEngine()
+const { renderer, input, math, run, finish, audio } = createEngine()
 const { ctx, canvas } = renderer
 
 
@@ -57,8 +57,12 @@ for (const img of images) {
 
 // tailles : toutes les images sont carrées (1:1)
 
-const tailleDepart = canvas.width - 300   // paupière au repos
-const tailleDepart2 = 800                 // globe oculaire au repos
+// responsive : comme le sketch p5 faisait 500 px, toutes les tailles sont données pour un écran de 500 px,
+// puis multipliées par echelle (le petit côté de l'écran divisé par 500)
+const echelle = Math.min(canvas.width, canvas.height) / 500
+
+const tailleDepart = 700 * echelle    // paupière au repos : un peu plus grande que le petit côté de l'écran
+const tailleDepart2 = 120 * echelle   // globe oculaire au repos : la moitié du petit côté de l'écran
 let tailleImage = tailleDepart            // paupière, grandit pendant le clic
 let tailleImage2 = tailleDepart2          // globe oculaire, grandit pendant le clic
 
@@ -99,7 +103,7 @@ let debutOuverture = null   // commence quand toutes les images sont chargées
 // temps de clic : tout est calculé à partir de lui
 // il avance pendant le clic, et recule au relâchement : l'animation se rejoue à l'envers
 
-const vitesseRetour = 4   // au relâchement, le temps recule 4 fois plus vite qu'il n'avance
+const vitesseRetour = 2.5   // au relâchement, le temps recule 4 fois plus vite qu'il n'avance
 
 let tempsClic = 0
 let avant = performance.now() / 1000
@@ -110,13 +114,9 @@ let avant = performance.now() / 1000
 const suivi = 0.3
 
 
-// le sketch p5 faisait 500 px : on garde les mêmes proportions sur ce canvas
-const echelle = Math.min(canvas.width, canvas.height) / 500
-
-
 // œil : petit bond rapide au clic, puis le zoom prend le relais
 
-const bond = 150         // l'œil grossit de 150 px d'un coup
+const bond = 50 * echelle   // l'œil grossit d'un coup (50 px sur un écran de 500 px)
 const dureeBond = 0.25   // en 0.25 s
 
 
@@ -136,7 +136,7 @@ const numeroFinal = Math.round(nombreOvales * 3 / 4)   // cet ovale-là, blanc, 
 
 // courbe 2.2 : l'ovale part lentement puis accélère,
 // donc les bandes sont serrées au centre et s'élargissent vers le bord
-const ovalesTaille = 30 * echelle   // un ovale mesure 20 px (x échelle) après 1 seconde
+const ovalesTaille = 30 * echelle   // un ovale mesure 30 px (x échelle) après 1 seconde
 const ovalesCourbe = 4           // plus grand que 1 : l'ovale accélère
 
 // l'ovale final grandit beaucoup plus vite : il remplit l'écran en 2 secondes environ
@@ -145,7 +145,7 @@ const finalCourbe = 3
 
 // intervalle entre deux ovales : il se réduit pendant le clic
 const intervalleDepart = 0.9   // secondes entre deux ovales au début du clic
-const intervalleBaisse = 0.2 // l'intervalle perd 0.07 s chaque seconde de clic
+const intervalleBaisse = 0.2   // l'intervalle perd 0.2 s chaque seconde de clic
 const intervalleMin = 0.09    // plancher : en dessous de ~0.17 s, l'écran clignote plus
 // de 3 fois par seconde (risque pour l'épilepsie photosensible)
 
@@ -168,6 +168,12 @@ function createOvale(naissance) {
   ovales.push(o)
   return o
 }
+
+const impactSound = await audio.load("./hypnose.mp3")
+
+// le son en cours : null quand il ne joue pas
+// (play() lance une nouvelle copie du son à chaque appel, il ne faut donc l'appeler qu'une fois par appui)
+let son = null
 
 
 run(update)
@@ -210,6 +216,22 @@ function update() {
     tempsClic = tempsClic + pas
   } else {
     tempsClic = Math.max(0, tempsClic - pas * vitesseRetour)
+  }
+
+
+  // son : il démarre quand on presse, et se coupe dès qu'on relâche
+  // à partir de la moitié des ovales (sansRetour), il continue même sans presser
+
+  if (avance && son === null) {
+    son = impactSound.play({
+      rate: 1,
+      volume: 0.5
+    })
+  }
+
+  if (!avance && son !== null) {
+    son.setVolume(0)   // le moteur n'a pas de stop() : on coupe le volume
+    son = null
   }
 
 
