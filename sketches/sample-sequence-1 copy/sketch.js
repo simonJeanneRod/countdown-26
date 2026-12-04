@@ -1,7 +1,7 @@
 import { createEngine } from "countdown-engine"
 import { VerletPhysics, DragManager } from "countdown-utils"
 
-const { renderer, input, math, run, finish, } = createEngine()
+const { renderer, input, math, run, finish, audio } = createEngine()
 const { ctx, canvas } = renderer
 
 
@@ -94,6 +94,8 @@ const rotation = 0.00003   // très légère rotation liée à la vitesse
 
 const cables = []
 
+const rayonCable = 50 * echelle   // rayon des points du câble : pour l'attraper, et pour le curseur
+
 // positions en px de l'image : le début est accroché au poteau, la fin au bord du canvas ou au-delà
 function createCable(xstart, ystart, xend, yend) {
 	const chain = physics.createChain({
@@ -107,7 +109,7 @@ function createCable(xstart, ystart, xend, yend) {
 		},
 		bodyOptions: {
 			drag: 0.1,
-			radius: 50 * echelle
+			radius: rayonCable
 		}
 	})
 
@@ -124,6 +126,10 @@ function createCable(xstart, ystart, xend, yend) {
 				// câble touché : négatif + éclair, et il se détache du poteau
 				if (chain.bodies[0].isFixed) {
 					chain.bodies[0].isFixed = false
+					impactSound.play({
+						rate: 1 + Math.random() * 0.3,
+						volume: 0.5 + Math.random() * 0.1
+					})
 					electrocution()
 				}
 			},
@@ -160,13 +166,27 @@ let fini = false
 
 const attenteMat = 5   // secondes entre le dernier élément détaché et le mât électrifié
 
+
+let imagesMesure = 0
+let tempsMesure = 0
+let debutMesure = performance.now()
+
+const impactSound = await audio.load("./eclair.mp3")
+
 run(update)
 
 
 
 function update(dt) {
 
-
+	imagesMesure++
+	tempsMesure += dt
+	if (performance.now() - debutMesure > 1000) {
+		console.log("update par seconde :", imagesMesure, "| temps du jeu par seconde :", tempsMesure.toFixed(2))
+		imagesMesure = 0
+		tempsMesure = 0
+		debutMesure = performance.now()
+	}
 	// physique cable (pas de sol : les câbles détachés pendent librement)
 	dragManager.update(input.getX(), input.getY(), input.isPressed())
 	physics.update(dt)
@@ -194,6 +214,30 @@ function update(dt) {
 		}
 
 	}
+
+	// curseur : la main avec le doigt au-dessus de tout ce qu'on peut cliquer
+
+	let cliquable = false
+
+	// les objets encore accrochés
+	for (const obj of objects) {
+		if (obj.fixed && Math.abs(mouseX - obj.x) < obj.radius && Math.abs(mouseY - obj.y) < obj.radius) {
+			cliquable = true
+		}
+	}
+
+	// les points des câbles qu'on peut attraper (tous sauf les deux bouts)
+	for (const chain of cables) {
+		for (let i = 1; i < chain.bodies.length - 1; i++) {
+			const dx = input.getX() - chain.bodies[i].positionX
+			const dy = input.getY() - chain.bodies[i].positionY
+			if (Math.sqrt(dx * dx + dy * dy) < rayonCable) {
+				cliquable = true
+			}
+		}
+	}
+
+	canvas.style.cursor = cliquable ? "pointer" : "default"
 
 	// physique
 	for (const obj of objects) {

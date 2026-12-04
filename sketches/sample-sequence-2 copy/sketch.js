@@ -5,6 +5,9 @@ const { renderer, input, math, run, finish } = createEngine()
 const { ctx, canvas } = renderer
 var img = new Image()
 
+// responsive : everything is designed for a 2000 px canvas, then scaled to the screen
+const scale = Math.min(canvas.width, canvas.height) / 2000
+
 
 
 run(update)
@@ -26,7 +29,7 @@ for (let i = 0; i < 25; i++) {
 
   // start outside the canvas, all around it, facing the center
   const angle = Math.random() * Math.PI * 2
-  const distance = Math.sqrt(canvas.width * canvas.width + canvas.height * canvas.height) / 2 + 300
+  const distance = Math.sqrt(canvas.width * canvas.width + canvas.height * canvas.height) / 2 + 300 * scale
 
   const obj = createObject(
     canvas.width / 2 + Math.cos(angle) * distance,
@@ -42,7 +45,7 @@ function createObject(x, y, isFixed = false) {
     y: y,
     vx: 0,
     vy: 0,
-    radius: 210,
+    radius: 210 * scale,
     isFixed: isFixed,
     randomForceX: 0,
     randomForceY: 0,
@@ -57,27 +60,28 @@ function createObject(x, y, isFixed = false) {
 let centerx = canvas.width / 2
 let centery = canvas.height / 2
 
-createObjectF(centerx - 464, centery - 645)   // crochet à gauche
-createObjectF(centerx - 180, centery - 739)
-createObjectF(centerx + 116, centery - 760)   // sommet
-createObjectF(centerx + 385, centery - 647)
-createObjectF(centerx + 528, centery - 390)   // flanc droit
-createObjectF(centerx + 387, centery - 137)
-createObjectF(centerx + 135, centery + 21)    // début de la diagonale
-createObjectF(centerx - 115, centery + 277)
-createObjectF(centerx - 366, centery + 534)
-createObjectF(centerx - 616, centery + 790)   // coin en bas à gauche
-createObjectF(centerx - 269, centery + 790)
-createObjectF(centerx + 78, centery + 790)
-createObjectF(centerx + 425, centery + 790)   // bout de la base
+// the 2 : positions from the center, in px of a 2000 px canvas
+createObjectF(-464, -645)   // crochet à gauche
+createObjectF(-180, -739)
+createObjectF(116, -760)    // sommet
+createObjectF(385, -647)
+createObjectF(528, -390)    // flanc droit
+createObjectF(387, -137)
+createObjectF(135, 21)      // début de la diagonale
+createObjectF(-115, 277)
+createObjectF(-366, 534)
+createObjectF(-616, 790)    // coin en bas à gauche
+createObjectF(-269, 790)
+createObjectF(78, 790)
+createObjectF(425, 790)     // bout de la base
 
 function createObjectF(x, y) {
   const obj = {
-    x: x,
-    y: y,
+    x: centerx + x * scale,
+    y: centery + y * scale,
     vx: 0,
     vy: 0,
-    radius: 150,
+    radius: 150 * scale,
     touched: false,
     isFixed: true,
 
@@ -112,7 +116,9 @@ const fadeDuration = 1      // seconds of fade to white, before finish
 
 
 function update(dt) {
-  ctx.drawImage(img3, 0, 0, canvas.width, canvas.width)
+  // background : a square that always covers the whole canvas
+  const backgroundSize = Math.max(canvas.width, canvas.height)
+  ctx.drawImage(img3, 0, 0, backgroundSize, backgroundSize)
 
   timeSinceStart += dt;
 
@@ -195,7 +201,7 @@ function update(dt) {
       const dy = obj.y - obj.target.y;
       const distance = Math.sqrt(dx * dx + dy * dy);
 
-      const forceFactor = 2000;
+      const forceFactor = 2000 * scale;
       obj.target.accelerationX += (dx / distance) * forceFactor;
       obj.target.accelerationY += (dy / distance) * forceFactor;
     }
@@ -216,7 +222,7 @@ function update(dt) {
           const minDistance = obj.radius + other.radius / 2;
 
           if (distance < minDistance) {
-            const forceFactor = 1000;
+            const forceFactor = 1000 * scale;
             obj.accelerationX += (dx / distance) * forceFactor;
             obj.accelerationY += (dy / distance) * forceFactor;
 
@@ -235,7 +241,7 @@ function update(dt) {
         if (distance < arrivalRadius) {
           obj.arrived = true;
         } else {
-          const forceFactor = 1500;
+          const forceFactor = 1500 * scale;
           obj.accelerationX += (dx / distance) * forceFactor;
           obj.accelerationY += (dy / distance) * forceFactor;
         }
@@ -252,7 +258,7 @@ function update(dt) {
             const distance = Math.sqrt(dx * dx + dy * dy);
 
             if (distance > 0) {
-              const forceFactor = 600;
+              const forceFactor = 600 * scale;
               obj.accelerationX += (dx / distance) * forceFactor;
               obj.accelerationY += (dy / distance) * forceFactor;
             }
@@ -263,17 +269,18 @@ function update(dt) {
       // border repulsion (only once the crab has arrived, and not anymore once the crabs leave)
 
       if (obj.arrived && !freeCrabsLeave) {
-        const borderForceFactor = 15000;
-        if (obj.x > canvas.width + 30 - obj.radius) {
+        const borderForceFactor = 15000 * scale;
+        const margin = 30 * scale;
+        if (obj.x > canvas.width + margin - obj.radius) {
           obj.accelerationX += -borderForceFactor;
         }
-        if (obj.x < obj.radius - 30) {
+        if (obj.x < obj.radius - margin) {
           obj.accelerationX += borderForceFactor;
         }
-        if (obj.y > canvas.height + 30 - obj.radius) {
+        if (obj.y > canvas.height + margin - obj.radius) {
           obj.accelerationY += -borderForceFactor;
         }
-        if (obj.y < obj.radius - 30) {
+        if (obj.y < obj.radius - margin) {
           obj.accelerationY += borderForceFactor;
         }
       }
@@ -284,7 +291,7 @@ function update(dt) {
       const distance = Math.sqrt(dx * dx + dy * dy);
 
       const forceFactor = 20;
-      if (distance < 300
+      if (distance < 300 * scale
       ) {
         obj.accelerationX += -dx * forceFactor;
         obj.accelerationY += -dy * forceFactor;
@@ -293,7 +300,7 @@ function update(dt) {
       // random movement
       obj.timeSinceRandomForceChanged += dt;
       if (obj.timeSinceRandomForceChanged > 0.5) {
-        const randomForce = 1000;
+        const randomForce = 1000 * scale;
         obj.timeSinceRandomForceChanged = 0;
         obj.randomForceX = (Math.random() - 0.5) * randomForce;
         obj.randomForceY = (Math.random() - 0.5) * randomForce;
@@ -313,7 +320,7 @@ function update(dt) {
 
     }
 
-    if (math.len(obj.vx, obj.vy) > 50) {
+    if (math.len(obj.vx, obj.vy) > 50 * scale) {
       const targetRotation = Math.atan2(obj.vy, obj.vx);
       obj.rotation = math.lerpAngleRad(obj.rotation, targetRotation, 0.01);
     }

@@ -1,7 +1,7 @@
 import { createEngine } from "countdown-engine"
 import { Spring } from "countdown-utils"
 
-const { renderer, input, math, run, finish, } = createEngine()
+const { renderer, input, math, run, finish, audio } = createEngine()
 const { ctx, canvas } = renderer
 
 
@@ -59,6 +59,8 @@ function easeInBack(t) {
   return c3 * t * t * t - c1 * t * t
 }
 
+const impactSound = await audio.load("./dart.mp3")
+
 run(update)
 
 
@@ -97,6 +99,11 @@ function update(dt) {
             arrow.spring.target = 0
             counter++
             console.log(counter)
+
+            impactSound.play({
+              rate: 1 + Math.random() * 0.1,
+              volume: 0.5 + Math.random() * 0.2
+            })
 
             if (counter === 15) {
               setTimeout(() => {

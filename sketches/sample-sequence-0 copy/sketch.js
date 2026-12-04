@@ -136,17 +136,17 @@ const numeroFinal = Math.round(nombreOvales * 3 / 4)   // cet ovale-là, blanc, 
 
 // courbe 2.2 : l'ovale part lentement puis accélère,
 // donc les bandes sont serrées au centre et s'élargissent vers le bord
-const ovalesTaille = 20 * echelle   // un ovale mesure 20 px (x échelle) après 1 seconde
-const ovalesCourbe = 2.2            // plus grand que 1 : l'ovale accélère
+const ovalesTaille = 30 * echelle   // un ovale mesure 20 px (x échelle) après 1 seconde
+const ovalesCourbe = 4           // plus grand que 1 : l'ovale accélère
 
 // l'ovale final grandit beaucoup plus vite : il remplit l'écran en 2 secondes environ
 const finalTaille = 150 * echelle
 const finalCourbe = 3
 
 // intervalle entre deux ovales : il se réduit pendant le clic
-const intervalleDepart = 0.8   // secondes entre deux ovales au début du clic
-const intervalleBaisse = 0.07  // l'intervalle perd 0.07 s chaque seconde de clic
-const intervalleMin = 0.05     // plancher : en dessous de ~0.17 s, l'écran clignote plus
+const intervalleDepart = 0.9   // secondes entre deux ovales au début du clic
+const intervalleBaisse = 0.2 // l'intervalle perd 0.07 s chaque seconde de clic
+const intervalleMin = 0.09    // plancher : en dessous de ~0.17 s, l'écran clignote plus
 // de 3 fois par seconde (risque pour l'épilepsie photosensible)
 
 const dureeFondu = 0.3   // secondes de fondu au blanc pur, pour effacer les traits du dessin de l'ovale final
@@ -222,7 +222,7 @@ function update() {
   // zoom : la paupière grandit de plus en plus vite, le globe fait d'abord un petit bond
 
   tailleImage = tailleDepart + grandir(tempsClic, zoomTaille, zoomCourbe)
-  tailleImage2 = tailleDepart2 + bond * easeOut(Math.min(1, tempsClic / dureeBond)) + grandir(tempsClic, zoomTaille, zoomCourbe)
+  tailleImage2 = tailleDepart2 + bond * easeOut(Math.min(1, tempsClic / dureeBond)) + grandir(tempsClic, zoomTaille * 0.9, zoomCourbe)
 
 
   // l'intervalle se réduit avec le temps de clic, sans passer sous le plancher
